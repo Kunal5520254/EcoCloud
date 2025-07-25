@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:6.0
+    container_name: smartgreen_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: smartgreen123
+      MONGO_INITDB_DATABASE: smartgreen_db
+    volumes:
+      - mongodb_data:/data/db
+      - ./backend/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - smartgreen_network
+
+  # FastAPI Backend
+  backend:
+    build: ./backend
+    container_name: smartgreen_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGODB_URL=mongodb://admin:smartgreen123@mongodb:27017/smartgreen_db?authSource=admin
+      - ENVIRONMENT=development
+    depends_on:
+      - mongodb
+    volumes:
+      - ./backend:/app
+      - ./ml_scheduler:/app/ml_scheduler
+    networks:
+      - smartgreen_network
+
+  # Data Center 1
+  data-center-1:
+    build: ./docker_data_centers
+    container_name: smartgreen_dc1
+    restart: unless-stopped
+    environment:
+      - DC_ID=DC1
+      - DC_NAME=DataCenter-East
+      - BACKEND_URL=http://backend:8000
+      - CPU_CORES=4
+      - MEMORY_GB=8
+    depends_on:
+      - backend
+    networks:
+      - smartgreen_network
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+
+  # Data Center 2
+  data-center-2:
+    build: ./docker_data_centers
+    container_name: smartgreen_dc2
+    restart: unless-stopped
+    environment:
+      - DC_ID=DC2
+      - DC_NAME=DataCenter-West
+      - BACKEND_URL=http://backend:8000
+      - CPU_CORES=6
+      - MEMORY_GB=12
+    depends_on:
+      - backend
+    networks:
+      - smartgreen_network
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 6G
+
+  # Data Center 3
+  data-center-3:
+    build: ./docker_data_centers
+    container_name: smartgreen_dc3
+    restart: unless-stopped
+    environment:
+      - DC_ID=DC3
+      - DC_NAME=DataCenter-Central
+      - BACKEND_URL=http://backend:8000
+      - CPU_CORES=8
+      - MEMORY_GB=16
+    depends_on:
+      - backend
+    networks:
+      - smartgreen_network
+    deploy:
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 8G
+
+volumes:
+  mongodb_data:
+
+networks:
+  smartgreen_network:
+    driver: bridge

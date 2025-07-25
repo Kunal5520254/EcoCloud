@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:6.0
+    container_name: ecocloud_mongodb_prod
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: ecocloud_prod
+    volumes:
+      - mongodb_data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - ecocloud_network
+    ports:
+      - "27017:27017"
+
+  # FastAPI Backend
+  backend:
+    build: 
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: ecocloud_backend_prod
+    restart: unless-stopped
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongodb:27017/ecocloud_prod?authSource=admin
+      - ENVIRONMENT=production
+      - JWT_SECRET=${JWT_SECRET}
+      - CORS_ORIGINS=${CORS_ORIGINS}
+    depends_on:
+      - mongodb
+    networks:
+      - ecocloud_network
+    ports:
+      - "8000:8000"
+
+  # Data Center 1
+  data-center-1:
+    build: 
+      context: ../docker_data_centers
+      dockerfile: Dockerfile
+    container_name: ecocloud_dc1_prod
+    restart: unless-stopped
+    environment:
+      - DC_ID=DC1
+      - DC_NAME=DataCenter-East
+      - BACKEND_URL=http://backend:8000
+      - CPU_CORES=4
+      - MEMORY_GB=8
+    depends_on:
+      - backend
+    networks:
+      - ecocloud_network
+
+  # Data Center 2
+  data-center-2:
+    build: 
+      context: ../docker_data_centers
+      dockerfile: Dockerfile
+    container_name: ecocloud_dc2_prod
+    restart: unless-stopped
+    environment:
+      - DC_ID=DC2
+      - DC_NAME=DataCenter-West
+      - BACKEND_URL=http://backend:8000
+      - CPU_CORES=6
+      - MEMORY_GB=12
+    depends_on:
+      - backend
+    networks:
+      - ecocloud_network
+
+  # Data Center 3
+  data-center-3:
+    build: 
+      context: ../docker_data_centers
+      dockerfile: Dockerfile
+    container_name: ecocloud_dc3_prod
+    restart: unless-stopped
+    environment:
+      - DC_ID=DC3
+      - DC_NAME=DataCenter-Central
+      - BACKEND_URL=http://backend:8000
+      - CPU_CORES=8
+      - MEMORY_GB=16
+    depends_on:
+      - backend
+    networks:
+      - ecocloud_network
+
+volumes:
+  mongodb_data:
+
+networks:
+  ecocloud_network:
+    driver: bridge
