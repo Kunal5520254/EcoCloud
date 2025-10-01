@@ -1,4 +1,4 @@
-# 🌿 SmartGreen Cloud - Energy-Efficient Resource Management
+# 🌿 EcoCloud - Energy-Efficient Resource Management
 
 A comprehensive cloud simulation system that demonstrates energy-efficient resource management in data centers using Docker, Machine Learning, FastAPI, and Next.js.
 
