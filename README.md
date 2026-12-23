@@ -13,7 +13,7 @@ This project simulates multiple virtual data centers processing tasks with real-
 - Modern Next.js dashboard with live visualization
 - MongoDB for metrics storage and analysis
 
-## 🏗️ Architecture
+##  Architecture
 
 ```
 [DC1]       [DC2]       [DC3]
